@@ -1,0 +1,117 @@
+local Players = game:GetService("Players")
+local StarterGui = game:GetService("StarterGui")
+local localPlayer = Players.LocalPlayer
+
+-- Create ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "BlockPlayersGui"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = localPlayer:WaitForChild("PlayerGui")
+
+-- Main frame
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 250, 0, 300)
+mainFrame.Position = UDim2.new(0, 20, 0.5, -150)
+mainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+mainFrame.BorderSizePixel = 0
+mainFrame.Parent = screenGui
+
+local uiCorner = Instance.new("UICorner")
+uiCorner.CornerRadius = UDim.new(0, 8)
+uiCorner.Parent = mainFrame
+
+-- Title
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 30)
+title.BackgroundTransparency = 1
+title.Text = "Players"
+title.TextColor3 = Color3.new(1, 1, 1)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 16
+title.Parent = mainFrame
+
+-- Scrolling list
+local scrollFrame = Instance.new("ScrollingFrame")
+scrollFrame.Size = UDim2.new(1, -10, 1, -40)
+scrollFrame.Position = UDim2.new(0, 5, 0, 35)
+scrollFrame.BackgroundTransparency = 1
+scrollFrame.BorderSizePixel = 0
+scrollFrame.ScrollBarThickness = 6
+scrollFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+scrollFrame.Parent = mainFrame
+
+local listLayout = Instance.new("UIListLayout")
+listLayout.Padding = UDim.new(0, 5)
+listLayout.Parent = scrollFrame
+
+-- Auto-resize canvas
+listLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+	scrollFrame.CanvasSize = UDim2.new(0, 0, 0, listLayout.AbsoluteContentSize.Y + 10)
+end)
+
+-- Function to create a row for a player
+local function createPlayerRow(player)
+	if player == localPlayer then return end -- don't list yourself
+
+	local row = Instance.new("Frame")
+	row.Size = UDim2.new(1, 0, 0, 35)
+	row.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+	row.BorderSizePixel = 0
+	row.Name = player.Name
+	row.Parent = scrollFrame
+
+	local rowCorner = Instance.new("UICorner")
+	rowCorner.CornerRadius = UDim.new(0, 6)
+	rowCorner.Parent = row
+
+	local nameLabel = Instance.new("TextLabel")
+	nameLabel.Size = UDim2.new(0.55, 0, 1, 0)
+	nameLabel.Position = UDim2.new(0, 8, 0, 0)
+	nameLabel.BackgroundTransparency = 1
+	nameLabel.Text = player.Name
+	nameLabel.TextColor3 = Color3.new(1, 1, 1)
+	nameLabel.Font = Enum.Font.Gotham
+	nameLabel.TextSize = 14
+	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+	nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
+	nameLabel.Parent = row
+
+	local blockButton = Instance.new("TextButton")
+	blockButton.Size = UDim2.new(0, 80, 0, 25)
+	blockButton.Position = UDim2.new(1, -88, 0.5, -12.5)
+	blockButton.BackgroundColor3 = Color3.fromRGB(180, 40, 40)
+	blockButton.Text = "Block"
+	blockButton.TextColor3 = Color3.new(1, 1, 1)
+	blockButton.Font = Enum.Font.GothamBold
+	blockButton.TextSize = 13
+	blockButton.Parent = row
+
+	local btnCorner = Instance.new("UICorner")
+	btnCorner.CornerRadius = UDim.new(0, 5)
+	btnCorner.Parent = blockButton
+
+	blockButton.MouseButton1Click:Connect(function()
+		local success, err = pcall(function()
+			StarterGui:SetCore("PromptBlockPlayer", player)
+		end)
+		if success then
+			blockButton.Text = "Blocked"
+			blockButton.BackgroundColor3 = Color3.fromRGB(100, 100, 100)
+			blockButton.Active = false
+		else
+			warn("Failed to block player:", err)
+		end
+	end)
+end
+
+-- Populate current players
+for _, player in ipairs(Players:GetPlayers()) do
+	createPlayerRow(player)
+end
+
+-- Update on join/leave
+Players.PlayerAdded:Connect(createPlayerRow)
+Players.PlayerRemoving:Connect(function(player)
+	local row = scrollFrame:FindFirstChild(player.Name)
+	if row then row:Destroy() end
+end)
